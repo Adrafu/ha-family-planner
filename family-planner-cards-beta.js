@@ -5618,7 +5618,7 @@ if (!customElements.get("dobby-clock-card-beta")) {
   window.customCards.push({ type: "dobby-clock-card-beta", name: "Dobby Clock Card", description: "Schachuhr, die hochzaehlt — fuer Versteckspiele zu zweit" });
 }
 
-/* ===== fp-feeding-card-beta v14 (Lightboxen öffnen als nativer Dialog in der obersten Ebene, immer mittig im Bildschirm; davor: Uhrzeit-Eingaben in der doppelten Stunde (Ende der Sommerzeit) eindeutig; davor: Zeiten gehen mit Zeitzone an Home Assistant (Zeitumstellung); davor: Farben und Radien aus dem Theme, Kinderfarbe im Dunkeln lesbar; 7-Tage-Ansicht mit Spalte Stillzeit je Tag, gleichmaessige Spalten, Zahlen rechtsbuendig; Auswahl Tag/Seite im Dialog bleibt stehen; Fläschchen-Zeit ist das Ende: Beginn wird bottle_minutes früher geschätzt, Feld „Fertig um“; Mahlzeit = Einträge mit höchstens meal_pause_minutes Pause dazwischen, Erinnerungsgrenze tags/nachts aus Helfern; Fläschchen: 40 ml vorausgewählt, Schnellwahl 40/60/90/120; Uhrzeitfelder passen aufs iPhone; auf schmalen Karten Start/Stopp in eigener Zeile, Tabelle ohne Umbrüche; Bericht neu gegliedert: Kennzahlen, Mahlzeiten und Windeln getrennt, nur Tage mit Daten, am Handy als Karten; Bericht im Fenster ueber der Karte statt Pop-up, Drucken nur des Berichts, Teilen als Datei; Zeit seit der letzten Mahlzeit gross mit Balken bis zur Erinnerung, Rueckblick ueber 7 Tage, Bericht der letzten 7 Tage zum Drucken oder als PDF, auf Wunsch mit Windeln und Gewicht; Akzentfarbe auch im Dialog, vorher im hellen Modus unsichtbare Knoepfe; Stillprotokoll je Kind: Start/Stopp mit laufender Uhr, Seite mit Vorschlag, Flaeschchen in ml, Heute/Gestern mit Tagessummen, Zeilen bearbeiten und loeschen) ===== */
+/* ===== fp-feeding-card-beta v15 (bottle: false blendet Fläschchen aus: Knopf, Dialog, Tabellenspalte, Tagessumme, Wochenspalte und Bericht; vorhandene Einträge bleiben gespeichert und stehen weiter in der Liste; davor: Lightboxen öffnen als nativer Dialog in der obersten Ebene, immer mittig im Bildschirm; davor: Uhrzeit-Eingaben in der doppelten Stunde (Ende der Sommerzeit) eindeutig; davor: Zeiten gehen mit Zeitzone an Home Assistant (Zeitumstellung); davor: Farben und Radien aus dem Theme, Kinderfarbe im Dunkeln lesbar; 7-Tage-Ansicht mit Spalte Stillzeit je Tag, gleichmaessige Spalten, Zahlen rechtsbuendig; Auswahl Tag/Seite im Dialog bleibt stehen; Fläschchen-Zeit ist das Ende: Beginn wird bottle_minutes früher geschätzt, Feld „Fertig um“; Mahlzeit = Einträge mit höchstens meal_pause_minutes Pause dazwischen, Erinnerungsgrenze tags/nachts aus Helfern; Fläschchen: 40 ml vorausgewählt, Schnellwahl 40/60/90/120; Uhrzeitfelder passen aufs iPhone; auf schmalen Karten Start/Stopp in eigener Zeile, Tabelle ohne Umbrüche; Bericht neu gegliedert: Kennzahlen, Mahlzeiten und Windeln getrennt, nur Tage mit Daten, am Handy als Karten; Bericht im Fenster ueber der Karte statt Pop-up, Drucken nur des Berichts, Teilen als Datei; Zeit seit der letzten Mahlzeit gross mit Balken bis zur Erinnerung, Rueckblick ueber 7 Tage, Bericht der letzten 7 Tage zum Drucken oder als PDF, auf Wunsch mit Windeln und Gewicht; Akzentfarbe auch im Dialog, vorher im hellen Modus unsichtbare Knoepfe; Stillprotokoll je Kind: Start/Stopp mit laufender Uhr, Seite mit Vorschlag, Flaeschchen in ml, Heute/Gestern mit Tagessummen, Zeilen bearbeiten und loeschen) ===== */
 // Die Karte schreibt Stillen nie selbst: sie schaltet nur den input_boolean, den
 // auch Alexa schaltet. Den Termin legt die Protokoll-Automation an. So gibt es
 // genau einen Schreiber, egal ob per Knopf, per Stimme oder per Auto-Ende.
@@ -5632,6 +5632,7 @@ class FpFeedingCard extends HTMLElement {
       start: "",           // input_datetime mit dem Beginn der laufenden Mahlzeit
       color: "",           // Akzent fürs Kind, sonst Theme-Akzent
       auto_minutes: 60,
+      bottle: true,        // false blendet Fläschchen aus (Knopf, Dialog, Tabellenspalte, Summen, Bericht); alte Einträge bleiben gespeichert
       bottle_presets: [40, 60, 90, 120],   // die erste Menge ist im Fläschchen-Dialog vorausgewählt
       diaper_calendar: "",  // optional für den Bericht: Kalender der fp-diaper-card-beta
       reminder_hours: 3,           // Grenze bis zur Erinnerung, falls keine Helfer angegeben sind
@@ -5811,7 +5812,7 @@ class FpFeedingCard extends HTMLElement {
         </div>
         <div class="ff-actions">
           <button class="ff-main"><span class="ff-main-txt">▶ Stillen starten</span><span class="ff-main-uhr"></span></button>
-          <button class="ff-bottle">🍼 Fläschchen</button>
+          ${c.bottle !== false ? `<button class="ff-bottle">🍼 Fläschchen</button>` : ""}
           <button class="ff-bottle ff-nach" title="Vergessen zu starten? Stillen nachtragen">✎ Nachtragen</button>
         </div>
         <div class="ff-since" hidden>
@@ -5827,7 +5828,8 @@ class FpFeedingCard extends HTMLElement {
       </ha-card>
       ${this._styles()}`;
     this.querySelector(".ff-main").addEventListener("click", () => this._toggle());
-    this.querySelector(".ff-bottle:not(.ff-nach)").addEventListener("click", () => this._openBottle());
+    const fb = this.querySelector(".ff-bottle:not(.ff-nach)");   // fehlt mit bottle: false
+    if (fb) fb.addEventListener("click", () => this._openBottle());
     this.querySelector(".ff-nach").addEventListener("click", () => this._openNachtrag());
     this.querySelector(".ff-rep").addEventListener("click", () => this._bericht());
     this.querySelector(".ff-wk-tgl").addEventListener("click", () => {
@@ -5916,11 +5918,13 @@ class FpFeedingCard extends HTMLElement {
 
   _dayHTML(titel, evs) {
     evs = evs.slice().sort((a, b) => b.start - a.start);   // neueste oben — nachts will man die letzte sehen
-    const stillen = evs.filter(e => e.typ === "stillen"), flaschen = evs.filter(e => e.typ === "flasche");
+    const stillen = evs.filter(e => e.typ === "stillen"), flaschen = evs.filter(e => e.typ === "flasche"), fla = this.config.bottle !== false;
     const minuten = stillen.reduce((s, e) => s + Math.max(0, (e.end - e.start) / 1000), 0);
     const ml = flaschen.reduce((s, e) => s + (e.ml || 0), 0);
     const zeilen = evs.map(e => {
       if (e.typ === "flasche") {
+        // ohne Fläschchen-Spalte (bottle: false) steht ein alter Eintrag in einer Zelle, bleibt aber antippbar
+        if (!fla) return `<tr data-uid="${U.esc(e.uid)}" class="ff-r-flasche"><td>${this._hm(e.start)}</td><td colspan="3">🍼 Fläschchen${e.ml ? ` ${e.ml} ml` : ""}</td></tr>`;
         return `<tr data-uid="${U.esc(e.uid)}" class="ff-r-flasche">
           <td>${this._hm(e.start)}</td><td class="ff-leer">–</td><td class="ff-leer">–</td><td class="ff-leer">–</td>
           <td class="ff-ml">${e.ml ? `${e.ml} ml` : "–"}</td></tr>`;
@@ -5930,17 +5934,17 @@ class FpFeedingCard extends HTMLElement {
         <td>${this._hm(e.end)}${e.auto ? `<span class="ff-auto" title="Automatisch nach ${this.config.auto_minutes} Minuten beendet">auto</span>` : ""}</td>
         <td>${this._dur((e.end - e.start) / 1000)}</td>
         <td>${U.esc(e.seite || "–")}</td>
-        <td class="ff-leer">–</td></tr>`;
+        ${fla ? `<td class="ff-leer">–</td>` : ""}</tr>`;
     }).join("");
-    const leer = `<tr class="ff-nichts"><td colspan="5">Noch nichts eingetragen</td></tr>`;
+    const leer = `<tr class="ff-nichts"><td colspan="${fla ? 5 : 4}">Noch nichts eingetragen</td></tr>`;
     const summe = evs.length ? `<tfoot><tr>
-        <td colspan="2">${stillen.length} × gestillt${flaschen.length ? ` · ${flaschen.length} × Flasche` : ""}</td>
+        <td colspan="2">${stillen.length} × gestillt${fla && flaschen.length ? ` · ${flaschen.length} × Flasche` : ""}</td>
         <td>${stillen.length ? this._dur(minuten) : "–"}</td><td></td>
-        <td class="ff-ml">${ml ? `${ml} ml` : "–"}</td></tr></tfoot>` : "";
+        ${fla ? `<td class="ff-ml">${ml ? `${ml} ml` : "–"}</td>` : ""}</tr></tfoot>` : "";
     return `<div class="ff-day">
       <div class="ff-dayhead">${titel}</div>
       <table class="ff-tab">
-        <thead><tr><th>Beginn</th><th>Ende</th><th>Dauer</th><th>Seite</th><th>Fläschchen</th></tr></thead>
+        <thead><tr><th>Beginn</th><th>Ende</th><th>Dauer</th><th>Seite</th>${fla ? "<th>Fläschchen</th>" : ""}</tr></thead>
         <tbody>${zeilen || leer}</tbody>${summe}
       </table></div>`;
   }
@@ -5953,7 +5957,7 @@ class FpFeedingCard extends HTMLElement {
     tgl.textContent = `Letzte 7 Tage ${this._woche ? "▾" : "▸"}`;
     box.hidden = !this._woche;
     if (!this._woche) { box.innerHTML = ""; return; }
-    const evs = this._events || [], meals = this._mahlzeiten(evs), wt = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+    const evs = this._events || [], meals = this._mahlzeiten(evs), wt = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"], fla = this.config.bottle !== false;
     const heute = new Date(), zeilen = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate() - i), key = this._tag(d);
@@ -5967,14 +5971,14 @@ class FpFeedingCard extends HTMLElement {
     }
     const maxN = Math.max(1, ...zeilen.map(z => z.n));
     box.innerHTML = `<table class="ff-tab ff-wk">
-      <colgroup><col class="ff-wk-c1"><col class="ff-wk-c2"><col><col><col></colgroup>
-      <thead><tr><th>Tag</th><th>Mahlzeiten</th><th>Stillzeit</th><th>Ø&nbsp;Abstand</th><th>Fläschchen</th></tr></thead>
+      <colgroup><col class="ff-wk-c1"><col class="ff-wk-c2"><col><col>${fla ? "<col>" : ""}</colgroup>
+      <thead><tr><th>Tag</th><th>Mahlzeiten</th><th>Stillzeit</th><th>Ø&nbsp;Abstand</th>${fla ? "<th>Fläschchen</th>" : ""}</tr></thead>
       <tbody>${zeilen.map(z => `<tr>
         <td>${z.titel}</td>
         <td><div class="ff-wk-n"><span class="ff-wk-track"><span class="ff-wk-bar" style="width:${(z.n / maxN) * 100}%"></span></span><b>${z.n}</b></div></td>
         <td>${z.still ? this._hmDauer(z.still) : "–"}</td>
         <td>${z.avg ? this._hmDauer(z.avg) : "–"}</td>
-        <td>${z.ml ? `${z.ml} ml` : "–"}</td></tr>`).join("")}</tbody>
+        ${fla ? `<td>${z.ml ? `${z.ml} ml` : "–"}</td>` : ""}</tr>`).join("")}</tbody>
     </table>`;
   }
 
@@ -6042,7 +6046,7 @@ class FpFeedingCard extends HTMLElement {
   // knopf: eigener Drucken-Knopf in der Seite, nur für die geteilte Datei (im Fenster
   // über der Karte gibt es die Leiste darüber).
   _berichtHTML(gewichte, knopf) {
-    const evs = this._events || [], win = this._windeln || [], meals = this._mahlzeiten(evs), dc = !!this.config.diaper_calendar;
+    const evs = this._events || [], win = this._windeln || [], meals = this._mahlzeiten(evs), dc = !!this.config.diaper_calendar, fla = this.config.bottle !== false;
     const wt = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
     const kurz = d => `${wt[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.`, lang = d => `${kurz(d)}${d.getFullYear()}`;
     const kg = g => `${(g / 1000).toFixed(3).replace(".", ",")} kg`, zahl = v => String(Math.round(v * 10) / 10).replace(".", ",");
@@ -6078,15 +6082,14 @@ class FpFeedingCard extends HTMLElement {
       kachel(zahl(schnitt(t => t.n)), "Mahlzeiten pro Tag"),
       kachel(avgAbst ? hm(avgAbst / 1000) : "–", "Ø Abstand"),
       kachel(hm(schnitt(t => t.min)), "Stillzeit pro Tag"),
-      kachel(`${Math.round(schnitt(t => t.ml))} ml`, "Fläschchen pro Tag"),
+      ...(fla ? [kachel(`${Math.round(schnitt(t => t.ml))} ml`, "Fläschchen pro Tag")] : []),
       ...(dc ? [kachel(`${zahl(schnitt(t => t.nass))} / ${zahl(schnitt(t => t.stuhl))}`, "Windeln nass / voll pro Tag")] : []),
       ...(gewichte.length ? [kachel(kg(gewichte[gewichte.length - 1].g), zunahme || `am ${kurz(gewichte[gewichte.length - 1].d)}`)] : []),
     ].join("");
     // Auf schmalen Bildschirmen werden Tabellenzeilen zu Karten; data-l liefert die Beschriftung.
     const td = (l, v) => `<td data-l="${l}"><span>${v}</span></td>`;
-    const essenTab = `<table class="t"><thead><tr><th>Tag</th><th>Mahlzeiten</th><th>Stillzeit</th><th>Fläschchen</th><th>Ø Abstand</th><th>Längste Pause</th></tr></thead><tbody>${
-      tage.map(t => `<tr><td class="tag">${kurz(t.d)}${t.voll ? "" : " <i>(läuft)</i>"}</td>${td("Mahlzeiten", t.n)}${td("Stillzeit", t.still ? hm(t.min) : "–")}${
-        td("Fläschchen", t.fl ? `${t.ml} ml <small>(${t.fl}×)</small>` : "–")}${td("Ø Abstand", t.avg ? hm(t.avg / 1000) : "–")}${td("Längste Pause", t.max ? hm(t.max / 1000) : "–")}</tr>`).join("")}</tbody></table>`;
+    const essenTab = `<table class="t"><thead><tr><th>Tag</th><th>Mahlzeiten</th><th>Stillzeit</th>${fla ? "<th>Fläschchen</th>" : ""}<th>Ø Abstand</th><th>Längste Pause</th></tr></thead><tbody>${
+      tage.map(t => `<tr><td class="tag">${kurz(t.d)}${t.voll ? "" : " <i>(läuft)</i>"}</td>${td("Mahlzeiten", t.n)}${td("Stillzeit", t.still ? hm(t.min) : "–")}${fla ? td("Fläschchen", t.fl ? `${t.ml} ml <small>(${t.fl}×)</small>` : "–") : ""}${td("Ø Abstand", t.avg ? hm(t.avg / 1000) : "–")}${td("Längste Pause", t.max ? hm(t.max / 1000) : "–")}</tr>`).join("")}</tbody></table>`;
     const windelTab = dc ? `<h2>Windeln</h2><table class="t"><thead><tr><th>Tag</th><th>Nass</th><th>Voll</th><th>Zeiten</th></tr></thead><tbody>${
       tage.map(t => `<tr><td class="tag">${kurz(t.d)}</td>${td("Nass", t.nass)}${td("Voll", t.stuhl)}${
         td("Zeiten", t.windeln.map(w => `${this._hm(w.start)} ${w.art === "beides" ? "💧💩" : w.art === "voll" ? "💩" : "💧"}`).join(", ") || "–")}</tr>`).join("")}</tbody></table>` : "";
@@ -6132,7 +6135,7 @@ ${knopf ? `<button class="knopf" onclick="window.print()">Drucken / als PDF</but
 ${tage.length ? `<div class="kacheln">${kacheln}</div>
 <h2>Mahlzeiten</h2>${essenTab}${windelTab}${gew}
 <h2>Einträge</h2><div class="tage">${eintraege}</div>` : `<p>In den letzten 7 Tagen ist nichts eingetragen.</p>${gew}`}
-<p class="hinweis">Durchschnitte über die vollständigen Tage (heute läuft noch). Fläschchen werden nach dem Trinken eingetragen; ihr Beginn ist ${Number(this.config.bottle_minutes) || 0} Minuten früher geschätzt. Eine Mahlzeit umfasst alle Einträge, zwischen denen höchstens ${this._zahl(this.config.meal_pause_entity, this.config.meal_pause_minutes)} Minuten Pause liegen (vom Ende des einen bis zum Beginn des nächsten), auch wenn die Fütterung über eine Stunde dauert. Abstände von Beginn zu Beginn; Pausen über 8 Stunden zählen nicht zum Durchschnitt.</p>
+<p class="hinweis">Durchschnitte über die vollständigen Tage (heute läuft noch). ${fla ? `Fläschchen werden nach dem Trinken eingetragen; ihr Beginn ist ${Number(this.config.bottle_minutes) || 0} Minuten früher geschätzt. ` : ""}Eine Mahlzeit umfasst alle Einträge, zwischen denen höchstens ${this._zahl(this.config.meal_pause_entity, this.config.meal_pause_minutes)} Minuten Pause liegen (vom Ende des einen bis zum Beginn des nächsten), auch wenn die Fütterung über eine Stunde dauert. Abstände von Beginn zu Beginn; Pausen über 8 Stunden zählen nicht zum Durchschnitt.</p>
 </body></html>`;
   }
 
@@ -8141,11 +8144,11 @@ if (!customElements.get("fp-milestone-card-beta")) {
 })();
 
 
-/* ===== fp-baby-overview-card-beta v32 (swipe_views am Handy: Wischen wechselt die Ansicht auch über den eingebetteten Karten in Protokoll und Momente, gesperrt nur in Eingabefeldern, offenen Blättern und Dialogen und in waagrecht scrollbaren Flächen (Chips, Meilenstein-Bänder); davor: Lightboxen öffnen als nativer Dialog in der obersten Ebene, immer mittig im Bildschirm; davor:Handy: der Platz für den Sprachassistenten (.fo-pipslot) nimmt dessen Figur als Kind auf (display: flex, overflow: visible) und gibt sie beim Neuzeichnen der Leiste an den neuen Platz weiter; davor: dock_gap setzt in die Kinder-Leiste einen echten Platz für den Sprachassistenten (.fo-pipslot, gemeldet in window.__fpPipSlots), Pip setzt sich darauf; swipe_views – die Randfläche ist eine kurze Lasche auf Bildschirmmitte statt eines Streifens über die ganze Höhe, die Tageszeile zeigt heute das Datum statt „Heute“; davor: Handy: kids_dock – mit mindestens zwei Kindern mit Schlafschalter sitzt ganz rechts in der Leiste ein Mond-Knopf, der ein Schlaf-Blatt für alle öffnet (eine Zeile je Kind zum Umschalten, darunter „Beide schlafen“ bzw. „Beide aufwecken“); davor: Handy: kids_dock – unten eine Leiste mit einer Pille je Kind, ein Tipp öffnet ein Blatt mit Schlafen und Stillen; swipe_views – Ansichten per Wischen mit Namenszeile unter der Kinderwahl statt Ansichtsleiste; dock_gap – Platz links für den Sprachassistenten; davor: Uhrzeit-Eingaben in der doppelten Stunde (Ende der Sommerzeit) eindeutig; davor: Zeiten gehen mit Zeitzone an Home Assistant (Zeitumstellung); davor: action_bar: false blendet die Aktionsleiste am Handy aus; davor: Wiegezeit: die Uhrzeit der Eingabe wird als Wiegezeit mitgespeichert, beim Korrigieren behalten, in Wachstum und „Frag nach“ gezeigt; davor: „Frag nach“ bleibt am Gerät gespeichert und überlebt Tab-Wechsel und Neuladen, bis „Neues Gespräch“ getippt wird; davor: Leiste unten fehlte am Tablet manchmal: die Ansichtsleiste steht schon beim Aufbau da und hängt an keiner :has()-Regel mehr, die Safari nach dem Laden nicht immer neu auswertet; davor: bar_style: inline für die Begrüßung – die Leiste ohne Pille, eine Zeile je Kind in Farbe und Größe des Behälters; davor: layout: bar – schmale Baby-Leiste für die Startseite mit letzter und nächster Mahlzeit je Kind, Tipp öffnet den Baby-Tab bei diesem Kind; davor: ein Tipp auf „Nächste Mahlzeit“, Stillen, Fläschchen oder Windel öffnet das Protokoll dieses Kindes an der passenden Stelle; davor: am Handy klebt der Kopf mit der Kinderwahl beim Scrollen oben, mit Fläche und Schatten; „Beide“ in der Aktionsleiste statt Schlafblock oben; davor: startet beim Öffnen des Tabs immer auf „Heute“ und dem heutigen Tag; davor: „Muster“ und „Wachstum“ in der Listen-Sprache wie „Heute“; davor: „Heute“ ruhiger mit „Jetzt“ als Liste, Tagesstreifen mit Zahlen als Textzeile, Einträgen ohne Kachelflächen und „wach seit“ im Schlaf; davor: am Handy Aktionsleiste unten für das gewählte Kind, Schnellknöpfe dort entfallen, oben nur „Beide schlafen“; weniger Doppeltes in „Heute“; Farben und Radien aus dem Theme; Kindwechsel als Segment-Schalter und per Wischen; Leiste unten mit Heute, Protokoll, Muster, Wachstum und Momente; jeder Eintrag antippbar zum Ändern und Löschen, „Rückgängig“, „＋ Nachtragen“; ⚙ Einstellungen für Erinnerung und Pause; Schlaf per Knopf mit Prognose aus den eigenen Wachphasen; Wachstum mit Perzentilkurven aus growth_data; im Stil von Buma: Karte „Nächste Mahlzeit“, Tagesstreifen, ✦ „Frag nach“) ===== */
+/* ===== fp-baby-overview-card-beta v33 (Mundübungen statt Fläschchen: Kind-Option exercise_calendar, ein Tipp trägt eine Übung ein (Aktionsleiste, Schnellknöpfe, Kinder-Blatt), dazu Zeile in „Heute“ mit nächstem Termin (exercise_interval bzw. exercise_interval_entity), Tageszahl, Streifen, Einträge, Nachtragen, Muster und „Frag nach“; bottle: false blendet Fläschchen in der Anzeige überall aus, alte Einträge zählen weiter; davor: swipe_views am Handy: Wischen wechselt die Ansicht auch über den eingebetteten Karten in Protokoll und Momente, gesperrt nur in Eingabefeldern, offenen Blättern und Dialogen und in waagrecht scrollbaren Flächen (Chips, Meilenstein-Bänder); davor: Lightboxen öffnen als nativer Dialog in der obersten Ebene, immer mittig im Bildschirm; davor:Handy: der Platz für den Sprachassistenten (.fo-pipslot) nimmt dessen Figur als Kind auf (display: flex, overflow: visible) und gibt sie beim Neuzeichnen der Leiste an den neuen Platz weiter; davor: dock_gap setzt in die Kinder-Leiste einen echten Platz für den Sprachassistenten (.fo-pipslot, gemeldet in window.__fpPipSlots), Pip setzt sich darauf; swipe_views – die Randfläche ist eine kurze Lasche auf Bildschirmmitte statt eines Streifens über die ganze Höhe, die Tageszeile zeigt heute das Datum statt „Heute“; davor: Handy: kids_dock – mit mindestens zwei Kindern mit Schlafschalter sitzt ganz rechts in der Leiste ein Mond-Knopf, der ein Schlaf-Blatt für alle öffnet (eine Zeile je Kind zum Umschalten, darunter „Beide schlafen“ bzw. „Beide aufwecken“); davor: Handy: kids_dock – unten eine Leiste mit einer Pille je Kind, ein Tipp öffnet ein Blatt mit Schlafen und Stillen; swipe_views – Ansichten per Wischen mit Namenszeile unter der Kinderwahl statt Ansichtsleiste; dock_gap – Platz links für den Sprachassistenten; davor: Uhrzeit-Eingaben in der doppelten Stunde (Ende der Sommerzeit) eindeutig; davor: Zeiten gehen mit Zeitzone an Home Assistant (Zeitumstellung); davor: action_bar: false blendet die Aktionsleiste am Handy aus; davor: Wiegezeit: die Uhrzeit der Eingabe wird als Wiegezeit mitgespeichert, beim Korrigieren behalten, in Wachstum und „Frag nach“ gezeigt; davor: „Frag nach“ bleibt am Gerät gespeichert und überlebt Tab-Wechsel und Neuladen, bis „Neues Gespräch“ getippt wird; davor: Leiste unten fehlte am Tablet manchmal: die Ansichtsleiste steht schon beim Aufbau da und hängt an keiner :has()-Regel mehr, die Safari nach dem Laden nicht immer neu auswertet; davor: bar_style: inline für die Begrüßung – die Leiste ohne Pille, eine Zeile je Kind in Farbe und Größe des Behälters; davor: layout: bar – schmale Baby-Leiste für die Startseite mit letzter und nächster Mahlzeit je Kind, Tipp öffnet den Baby-Tab bei diesem Kind; davor: ein Tipp auf „Nächste Mahlzeit“, Stillen, Fläschchen oder Windel öffnet das Protokoll dieses Kindes an der passenden Stelle; davor: am Handy klebt der Kopf mit der Kinderwahl beim Scrollen oben, mit Fläche und Schatten; „Beide“ in der Aktionsleiste statt Schlafblock oben; davor: startet beim Öffnen des Tabs immer auf „Heute“ und dem heutigen Tag; davor: „Muster“ und „Wachstum“ in der Listen-Sprache wie „Heute“; davor: „Heute“ ruhiger mit „Jetzt“ als Liste, Tagesstreifen mit Zahlen als Textzeile, Einträgen ohne Kachelflächen und „wach seit“ im Schlaf; davor: am Handy Aktionsleiste unten für das gewählte Kind, Schnellknöpfe dort entfallen, oben nur „Beide schlafen“; weniger Doppeltes in „Heute“; Farben und Radien aus dem Theme; Kindwechsel als Segment-Schalter und per Wischen; Leiste unten mit Heute, Protokoll, Muster, Wachstum und Momente; jeder Eintrag antippbar zum Ändern und Löschen, „Rückgängig“, „＋ Nachtragen“; ⚙ Einstellungen für Erinnerung und Pause; Schlaf per Knopf mit Prognose aus den eigenen Wachphasen; Wachstum mit Perzentilkurven aus growth_data; im Stil von Buma: Karte „Nächste Mahlzeit“, Tagesstreifen, ✦ „Frag nach“) ===== */
 // Liest, was die anderen Karten schreiben: Stillprotokoll (fp-feeding-card-beta), Windeln
 // (fp-diaper-card-beta), Gewicht (fp-weight-card-beta) und Meilensteine (fp-milestone-card-beta), dazu den
 // eigenen Schlafkalender je Kind (sleep_calendar, geschrieben von der Protokoll-Automation).
-// Schreibt selbst Windeln, Fläschchen, Gewichte und nachgetragenes oder geändertes Stillen im Format
+// Schreibt selbst Windeln, Fläschchen, Übungen (Kind-Option exercise_calendar, z. B. Mundübungen nach einer OP), Gewichte und nachgetragenes oder geändertes Stillen im Format
 // jener Karten und schaltet den Still-Schalter wie die Stillkarte — den Termin dazu legt weiterhin die Automation an.
 // Mit layout: bar wird daraus eine schmale Leiste für die Startseite (letzte und nächste Mahlzeit je Kind, ohne Protokoll,
 // Schlaf, Wachstum oder Meilensteine); sie lädt nur die Stillkalender und führt per Tipp in den Baby-Tab.
@@ -8177,7 +8180,7 @@ class FpBabyOverviewCard extends HTMLElement {
       weight_calendar: "",       // Kalender der fp-weight-card-beta (alle Kinder)
       milestone_calendar: "",    // Kalender der fp-milestone-card-beta (alle Kinder)
       chat: true,                // ✦ „Frag nach“
-      action_bar: true,          // Handy: Aktionsleiste (Schlaf, Beide, Stillen, Windel, Fläschchen) über der Ansichtsleiste; false = nicht rendern, kein Platz im Dock
+      action_bar: true,          // Handy: Aktionsleiste (Schlaf, Beide, Stillen, Windel, Übung, Fläschchen) über der Ansichtsleiste; false = nicht rendern, kein Platz im Dock
       kids_dock: false,          // Handy, mehrere Kinder: statt Aktions- und Ansichtsleiste eine Leiste mit einer Pille je Kind; ein Tipp öffnet ein Blatt mit Schlafen und Stillen
       swipe_views: false,        // Handy: Ansichten per Wischen wechseln, unter der Kinderwahl steht eine Namenszeile; die Ansichtsleiste unten entfällt, das Kind wechselt man nur noch oben
       dock_gap: 0,               // Handy mit kids_dock: so viele px bleiben links in der Leiste frei (0–120), z. B. für einen schwebenden Sprachassistenten
@@ -8185,7 +8188,12 @@ class FpBabyOverviewCard extends HTMLElement {
       days: 14,                  // so viele Tage bekommt die KI
       growth_data: "",           // optional: Perzentilkurven wie bei der fp-weight-card-beta (dazu je Kind birth, ga, sex)
       memories_path: "",         // nur noch Rückfall ohne milestone_calendar: Tab, zu dem „Momente“ springt
+      bottle: true,              // false blendet Fläschchen überall aus (Knöpfe, Heute-Zeile, Tageszahl, Filter, Nachtragen, KI); alte Einträge zählen in Mahlzeiten und Prognosen weiter
       bottle_presets: [40, 60, 90, 120],
+      exercise_name: "Übungen",  // Anzeigetext der Übung (Kind-Option exercise_calendar), z. B. „Mundübungen“
+      exercise_icon: "🤸",       // Symbol der Übung
+      exercise_interval: 90,     // Minuten bis zur nächsten fälligen Übung (Rückfall ohne Helfer)
+      exercise_interval_entity: "", // optional: input_number (Minuten), überschreibt exercise_interval
       reminder_hours: 3,         // ab hier ist die Mahlzeit „fällig“, wie in der Stillkarte (Rückfall ohne Helfer)
       reminder_entity: "",       // optional: input_number (Stunden) tagsüber, dieselben Helfer wie Stillkarte und Automation
       reminder_night_entity: "", // optional: input_number (Stunden) nachts
@@ -8250,7 +8258,7 @@ class FpBabyOverviewCard extends HTMLElement {
     // Verglichen wird mit dem, was die Karte zuletzt gesehen hat — nicht mit dem vorigen hass-Objekt.
     const kids = this.config.kids, lauf = kids.map(k => this._laeuft(k)), schlaf = kids.map(k => this._schlaeft(k));
     const sig = JSON.stringify([lauf, schlaf, kids.map((k, i) => [this._seite(k), lauf[i] ? this._beginn(k) : 0, schlaf[i] ? this._schlafBeginn(k) : 0]), this._dunkel(),
-      this._pauseMin(), kids.map(k => this._grenze(k, Date.now()))]);   // Erinnerung und Pause aus den Helfern (⚙)
+      this._pauseMin(), this._uebMin(), kids.map(k => this._grenze(k, Date.now()))]);   // Erinnerung und Pause aus den Helfern (⚙)
     const vorher = this._lauf, vorherS = this._schlaf;
     this._lauf = lauf; this._schlaf = schlaf;
     if (this._einstOffen) this._einstZeichne();   // das Einstellungsblatt folgt dem Zustand der Helfer
@@ -8393,6 +8401,7 @@ class FpBabyOverviewCard extends HTMLElement {
     const art = meta.art || (/beides|\+/.test(sum) ? "beides" : /voll/i.test(sum) ? "voll" : "nass");
     return { uid: ev.uid, start: this._start(ev), art };
   }
+  _parseExercise(ev) { return { uid: ev.uid, start: this._start(ev) }; }
   _parseSleep(ev) {
     const meta = this._meta(ev);
     if (meta.typ && meta.typ !== "schlaf") return null;   // fremde Termine im selben Kalender überspringen
@@ -8433,11 +8442,12 @@ class FpBabyOverviewCard extends HTMLElement {
     const lange = new Date(2015, 0, 1);
     await Promise.all([
       ...this.config.kids.map(async k => {
-        const [f, w, sl] = await Promise.all([holen(k.feeding_calendar, von), holen(nur(k.diaper_calendar), von), holen(nur(k.sleep_calendar), von)]);
-        const a = alt.kids[k.key] || { feeds: [], diapers: [], sleeps: [] };
+        const [f, w, sl, ue] = await Promise.all([holen(k.feeding_calendar, von), holen(nur(k.diaper_calendar), von), holen(nur(k.sleep_calendar), von), holen(nur(k.exercise_calendar), von)]);
+        const a = alt.kids[k.key] || { feeds: [], diapers: [], sleeps: [], exercises: [] };
         d.kids[k.key] = {
           feeds: f ? f.map(x => this._parseFeed(x)).filter(x => x && !isNaN(x.start)).sort((x, y) => x.start - y.start) : a.feeds,
           diapers: w ? w.map(x => this._parseDiaper(x)).filter(x => !isNaN(x.start)).sort((x, y) => x.start - y.start) : a.diapers,
+          exercises: ue ? ue.map(x => this._parseExercise(x)).filter(x => !isNaN(x.start)).sort((x, y) => x.start - y.start) : (a.exercises || []),
           sleeps: sl ? sl.map(x => this._parseSleep(x)).filter(x => x && !isNaN(x.start) && !isNaN(x.end)).sort((x, y) => x.start - y.start) : (a.sleeps || []),
         };
       }),
@@ -8461,6 +8471,12 @@ class FpBabyOverviewCard extends HTMLElement {
     return nacht ? this._zahl(c.reminder_night_entity, tag) : tag;
   }
   _pauseMin() { return this._zahl(this.config.meal_pause_entity, this.config.meal_pause_minutes); }
+  // Fläschchen anzeigen? (bottle: false blendet nur die Anzeige und die Eingabe aus; alte Einträge zählen weiter)
+  _fl() { return this.config.bottle !== false; }
+  // Übung: Anzeigetext und Symbol aus der Konfiguration, Abstand in Minuten (Helfer vor Rückfallwert, wie bei der Pause)
+  _uebName() { return String(this.config.exercise_name || "Übungen"); }
+  _uebIcon() { return String(this.config.exercise_icon || "🤸"); }
+  _uebMin() { return this._zahl(this.config.exercise_interval_entity, this.config.exercise_interval) || 90; }
   _mahlzeiten(feeds) {
     const pause = this._pauseMin() * MIN, flasche = Number(this.config.bottle_minutes) * MIN, out = [];
     let ende = 0;
@@ -8496,7 +8512,8 @@ class FpBabyOverviewCard extends HTMLElement {
 
   // Alles, was eine Spalte zeigt — und was die KI als Zusammenfassung bekommt.
   _vm(kid) {
-    const raw = (this._d && this._d.kids[kid.key]) || { feeds: [], diapers: [], sleeps: [] };
+    const raw = (this._d && this._d.kids[kid.key]) || { feeds: [], diapers: [], sleeps: [], exercises: [] };
+    if (!raw.exercises) raw.exercises = [];
     const jetzt = Date.now(), heute0 = +this._mitternacht(new Date());
     const meals = this._mahlzeiten(raw.feeds), letzte = meals[meals.length - 1] || null;
     const heute = raw.feeds.filter(e => +e.start >= heute0), mealsHeute = meals.filter(m => m.start >= heute0);
@@ -8513,6 +8530,7 @@ class FpBabyOverviewCard extends HTMLElement {
       kid, meals, letzte, mealsHeute, still, ml, raw,
       nass: wHeute.filter(e => e.art !== "voll").length, voll: wHeute.filter(e => e.art !== "nass").length,
       windel: raw.diapers[raw.diapers.length - 1] || null,
+      uebung: raw.exercises[raw.exercises.length - 1] || null,
       stuhl: raw.diapers.filter(e => e.art !== "nass").pop() || null,
       weights, ms, prog: this._prognose(meals, jetzt),
     };
@@ -8648,7 +8666,7 @@ class FpBabyOverviewCard extends HTMLElement {
       ? `<img src="${U.esc(bild)}" alt="">` : U.esc(kid.name.slice(0, 1))}</span>`;
   }
   _her(ms) { return ms < TAG ? this._hDauer(ms) : `${Math.floor(ms / TAG)} T. ${Math.floor((ms % TAG) / STD)} h`; }
-  _farbe(typ) { return { stillen: "var(--c-nurse)", flasche: "var(--c-bottle)", nass: "var(--c-diaper)", voll: "var(--c-stool)", beides: "var(--c-stool)" }[typ] || "var(--b-mut)"; }
+  _farbe(typ) { return { stillen: "var(--c-nurse)", flasche: "var(--c-bottle)", nass: "var(--c-diaper)", voll: "var(--c-stool)", beides: "var(--c-stool)", uebung: "var(--c-exercise)" }[typ] || "var(--b-mut)"; }
 
   // Nächste Windel wie die nächste Mahlzeit: übliche Abstände der letzten 72 h, Spanne 25.–75. Perzentil.
   _prognoseWindel(w, jetzt) {
@@ -8666,10 +8684,10 @@ class FpBabyOverviewCard extends HTMLElement {
     const tag = i => {
       const t0 = h0 - i * TAG, t1 = t0 + TAG;
       const m = vm.meals.filter(x => x.start >= t0 && x.start < t1).length;
-      const f = vm.raw.feeds.filter(e => +e.start >= t0 && +e.start < t1), w = vm.raw.diapers.filter(e => +e.start >= t0 && +e.start < t1);
+      const f = vm.raw.feeds.filter(e => +e.start >= t0 && +e.start < t1), w = vm.raw.diapers.filter(e => +e.start >= t0 && +e.start < t1), ue = (vm.raw.exercises || []).filter(e => +e.start >= t0 && +e.start < t1);
       return { m, still: f.filter(e => e.typ === "stillen").reduce((s, e) => s + Math.max(0, e.end - e.start), 0),
-        ml: f.filter(e => e.typ === "flasche").reduce((s, e) => s + (e.ml || 0), 0), w: w.length, voll: w.filter(e => e.art !== "nass").length,
-        daten: m > 0 || w.length > 0,
+        ml: f.filter(e => e.typ === "flasche").reduce((s, e) => s + (e.ml || 0), 0), w: w.length, ue: ue.length, voll: w.filter(e => e.art !== "nass").length,
+        daten: m > 0 || w.length > 0 || ue.length > 0,
         // Schlaf am Kalendertag und in der Nacht davor (19–7 Uhr); eigene Datenmarke, damit Schlaf allein die Mahlzeiten-Schnitte nicht verzerrt
         schlaf: vm.schlaf.reduce((s, e) => s + this._ueber(+e.start, +e.end, t0, t1), 0),
         nacht: vm.schlaf.reduce((s, e) => s + this._ueber(+e.start, +e.end, t0 - 5 * STD, t0 + 7 * STD), 0) };
@@ -8686,7 +8704,7 @@ class FpBabyOverviewCard extends HTMLElement {
     const naechte = this._naechte(vm.meals, 2 * n + 1).slice(1);   // die laufende Nacht nicht mitzählen, wenn sie noch nicht vorbei ist
     const nA = naechte.slice(0, n).filter(x => x.daten && x.best).map(x => x.best), nB = naechte.slice(n).filter(x => x.daten && x.best).map(x => x.best);
     return { n, tageA: mit(A).length, tageB: mit(B).length, mA: schnitt(A, "m"), mB: schnitt(B, "m"), still: schnitt(A, "still"), ml: schnitt(A, "ml"),
-      flaschenTage: A.filter(x => x.ml > 0).length, w: schnitt(A, "w"), voll: schnitt(A, "voll"),
+      flaschenTage: A.filter(x => x.ml > 0).length, w: schnitt(A, "w"), ue: schnitt(A, "ue"), voll: schnitt(A, "voll"),
       p25: abst.length >= 6 ? this._quantil(abst, .25) : 0, p75: abst.length >= 6 ? this._quantil(abst, .75) : 0,
       nachtA: nA.length >= 3 ? this._median(nA) : 0, nachtB: nB.length >= 3 ? this._median(nB) : 0,
       schlafTage: mitS.length, schlaf: schnittS("schlaf"), schlafNacht: schnittS("nacht") };
@@ -8959,9 +8977,9 @@ class FpBabyOverviewCard extends HTMLElement {
     if ((b = z("[data-ealle]"))) { this._eAlle = !this._eAlle; this._paint(true); return; }
     if ((b = z("[data-euid]"))) {
       // Stillen und Fläschchen liegen im Stillkalender, Windeln im Windelkalender
-      const kid = this._kid(b.dataset.kind), raw = this._d && this._d.kids[kid.key], windel = b.dataset.ek === "w";
-      const e = raw && (windel ? raw.diapers : raw.feeds).find(x => x.uid === b.dataset.euid);
-      if (e) this._sheetEintrag(kid, windel ? "windel" : e.typ, e);
+      const kid = this._kid(b.dataset.kind), raw = this._d && this._d.kids[kid.key], windel = b.dataset.ek === "w", ueb = b.dataset.ek === "u";
+      const e = raw && (windel ? raw.diapers : ueb ? (raw.exercises || []) : raw.feeds).find(x => x.uid === b.dataset.euid);
+      if (e) this._sheetEintrag(kid, windel ? "windel" : ueb ? "uebung" : e.typ, e);
       return;
     }
     if ((b = z("[data-nt]"))) { this._sheetNachtrag(this._kid(b.dataset.kind)); return; }
@@ -8970,6 +8988,7 @@ class FpBabyOverviewCard extends HTMLElement {
       const kid = this._kid(b.dataset.kind);
       if (b.dataset.act === "still") this._toggle(kid);
       if (b.dataset.act === "windel") this._sheetWindel(kid);
+      if (b.dataset.act === "uebung") this._uebungEintragen(kid);
       if (b.dataset.act === "flasche") this._sheetFlasche(kid);
       if (b.dataset.act === "wiegen") this._sheetWiegen(kid, null);
       return;
@@ -9022,7 +9041,7 @@ class FpBabyOverviewCard extends HTMLElement {
     const kids = this.config.kids, vms = kids.map(k => this._vm(k)), dunkel = this._dunkel();
     const sig = JSON.stringify([this._kind, this._view, this._off, this._filter, this._spanne, this._wAlle, this._eAlle, !!this._ref, dunkel, Math.floor(Date.now() / 30000),
       kids.map(k => [this._laeuft(k), this._seite(k), this._schlaeft(k)]),
-      vms.map(v => [v.raw.feeds.map(e => `${e.uid}:${+e.start}:${+e.end}:${e.typ}:${e.ml}:${e.seite}`).join(), v.raw.diapers.map(e => `${e.uid}:${+e.start}:${e.art}`).join(), v.weights.map(w => `${w.uid}:${w.g}:${+w.date}:${w.zeit}`).join(), v.ms.length,
+      vms.map(v => [v.raw.feeds.map(e => `${e.uid}:${+e.start}:${+e.end}:${e.typ}:${e.ml}:${e.seite}`).join(), v.raw.diapers.map(e => `${e.uid}:${+e.start}:${e.art}`).join(), v.raw.exercises.map(e => `${e.uid}:${+e.start}`).join(), v.weights.map(w => `${w.uid}:${w.g}:${+w.date}:${w.zeit}`).join(), v.ms.length,
         v.schlaf.filter(x => !x.laeuft).map(x => `${x.uid}:${+x.start}:${+x.end}`).join()])]);
     if (!force && sig === this._sig) return;
     this._sig = sig;
@@ -9175,7 +9194,8 @@ class FpBabyOverviewCard extends HTMLElement {
       out.push(knopf("var(--c-nurse)", `data-act="still"`, lauf ? "fo-q-run" : "", lauf ? "Stillen stoppen" : "Stillen", lauf ? "■" : "🤱", lauf ? "Stopp" : "Stillen", ""));
     }
     if (k.diaper_calendar) out.push(knopf("var(--c-diaper)", `data-act="windel"`, "", "Windel", "💩", "Windel", ""));
-    if (k.feeding_calendar) out.push(knopf("var(--c-bottle)", `data-act="flasche"`, "", "Fläschchen", "🍼", "Fläschchen", ""));
+    if (k.exercise_calendar) out.push(knopf("var(--c-exercise)", `data-act="uebung"`, "", U.esc(this._uebName()), U.esc(this._uebIcon()), U.esc(this._uebName()), ""));
+    if (k.feeding_calendar && this._fl()) out.push(knopf("var(--c-bottle)", `data-act="flasche"`, "", "Fläschchen", "🍼", "Fläschchen", ""));
     return out.join("");
   }
 
@@ -9189,7 +9209,8 @@ class FpBabyOverviewCard extends HTMLElement {
       b[0] = `<div class="fo-quick">
         ${k.switch ? `<button class="fo-q${lauf ? " fo-q-run" : ""}" style="--q:var(--c-nurse)" data-act="still" data-kind="${U.esc(k.key)}"><span class="fo-qe">${lauf ? "■" : "🤱"}</span><span>${lauf ? "Stopp" : "Stillen"}</span></button>` : ""}
         ${k.diaper_calendar ? `<button class="fo-q" style="--q:var(--c-diaper)" data-act="windel" data-kind="${U.esc(k.key)}"><span class="fo-qe">💩</span><span>Windel</span></button>` : ""}
-        ${k.feeding_calendar ? `<button class="fo-q" style="--q:var(--c-bottle)" data-act="flasche" data-kind="${U.esc(k.key)}"><span class="fo-qe">🍼</span><span>Fläschchen</span></button>` : ""}
+        ${k.exercise_calendar ? `<button class="fo-q" style="--q:var(--c-exercise)" data-act="uebung" data-kind="${U.esc(k.key)}"><span class="fo-qe">${U.esc(this._uebIcon())}</span><span>${U.esc(this._uebName())}</span></button>` : ""}
+        ${k.feeding_calendar && this._fl() ? `<button class="fo-q" style="--q:var(--c-bottle)" data-act="flasche" data-kind="${U.esc(k.key)}"><span class="fo-qe">🍼</span><span>Fläschchen</span></button>` : ""}
       </div>`;
       b[1] = this._naechsteKarte(vm, lauf, ab);
       b[2] = this._jetztKarten(vm, lauf, ab);
@@ -9197,7 +9218,7 @@ class FpBabyOverviewCard extends HTMLElement {
     // Zahlen, Streifen und Einträge des gewählten Tags
     const t0 = +tag, t1 = t0 + TAG;
     const meals = vm.meals.filter(m => m.start >= t0 && m.start < t1), fe = vm.raw.feeds.filter(e => +e.start >= t0 && +e.start < t1);
-    const wi = vm.raw.diapers.filter(e => +e.start >= t0 && +e.start < t1);
+    const wi = vm.raw.diapers.filter(e => +e.start >= t0 && +e.start < t1), ue = vm.raw.exercises.filter(e => +e.start >= t0 && +e.start < t1);
     const still = fe.filter(e => e.typ === "stillen").reduce((s, e) => s + Math.max(0, e.end - e.start), 0), ml = fe.filter(e => e.typ === "flasche").reduce((s, e) => s + (e.ml || 0), 0);
     const schlafTag = vm.schlaf.reduce((s, e) => s + this._ueber(+e.start, +e.end, t0, t1), 0), sl = vm.schlaf.filter(e => +e.start >= t0 && +e.start < t1);
     // Immer dieselben Zahlen (nach Konfiguration, nicht nach Daten): Zahl fett, Wort leise, ohne Trennzeichen (Abstand per gap)
@@ -9205,12 +9226,13 @@ class FpBabyOverviewCard extends HTMLElement {
     const zahlen = [
       k.feeding_calendar ? zahl(meals.length, meals.length === 1 ? "Mahlzeit" : "Mahlzeiten") : "",
       k.feeding_calendar ? zahl(still ? this._hDauer(still) : "–", "gestillt") : "",
-      k.feeding_calendar ? zahl(ml ? `${ml} ml` : "–", "Fläschchen") : "",
+      k.feeding_calendar && this._fl() ? zahl(ml ? `${ml} ml` : "–", "Fläschchen") : "",
       k.diaper_calendar ? zahl(wi.length, wi.length === 1 ? "Windel" : "Windeln") : "",
+      k.exercise_calendar ? zahl(ue.length, U.esc(this._uebName())) : "",
       k.sleep_calendar || k.sleep_switch ? zahl(schlafTag ? this._hDauer(schlafTag) : "–", "Schlaf") : "",
     ].filter(Boolean);
     const tagKarte = `<div class="fo-sec">Tag</div><div class="fo-box fo-tag">${this._streifen(vm, tag, "alle", true)}${zahlen.length ? `<div class="fo-zahlen">${zahlen.join("")}</div>` : ""}</div>`;
-    return [...b, tagKarte, heute ? this._chips(vm) : "", this._liste(vm, fe, wi, sl)];
+    return [...b, tagKarte, heute ? this._chips(vm) : "", this._liste(vm, fe, wi, sl, ue)];
   }
 
   // Die hervorgehobene Karte — bei Buma „Next sleep“, hier die nächste Mahlzeit.
@@ -9279,7 +9301,7 @@ class FpBabyOverviewCard extends HTMLElement {
         zeilen.push(zeile("var(--c-nurse)", "🤱", w, `Stillen${jetzt - st.start < TAG ? (davon ? ` · ${davon}` : "") : ` · ${u}`}`, due ? faellig : "", "still"));
       } else zeilen.push(leer("var(--c-nurse)", "🤱", "Stillen · noch nichts eingetragen", "still"));
     }
-    if (k.feeding_calendar) {
+    if (k.feeding_calendar && this._fl()) {
       const fl = vm.raw.feeds.filter(e => e.typ === "flasche").pop();
       if (fl) { const [w, u] = her(+fl.start); zeilen.push(zeile("var(--c-bottle)", "🍼", w, ["Fläschchen", u, fl.ml ? `${fl.ml} ml` : ""].filter(Boolean).join(" · "), "", "still")); }
       else zeilen.push(leer("var(--c-bottle)", "🍼", "Fläschchen · noch keins", "still"));
@@ -9292,6 +9314,15 @@ class FpBabyOverviewCard extends HTMLElement {
         zeilen.push(zeile("var(--c-diaper)", "💩", w, ["Windel", u, stuhl].filter(Boolean).join(" · "),
           due ? faellig : p ? `<span>Nächste</span><span>~${this._hm(new Date(p.lo))}–${this._hm(new Date(p.hi))}</span>` : "", "windel"));
       } else zeilen.push(leer("var(--c-diaper)", "💩", "Windel · noch nichts eingetragen", "windel"));
+    }
+    if (k.exercise_calendar) {
+      // Übung: letzter Eintrag und die nächste Zeit (letzte + Abstand); überschritten = fällig. Nach mehr als 8 h ohne Eintrag (Nacht, Pause) steht rechts nichts.
+      const nm = U.esc(this._uebName()), ic = U.esc(this._uebIcon()), u = vm.uebung;
+      if (u) {
+        const naechste = +u.start + this._uebMin() * MIN, aktuell = jetzt - u.start <= 8 * STD, [w, un] = her(+u.start);
+        zeilen.push(zeile("var(--c-exercise)", ic, w, [nm, un].filter(Boolean).join(" · "),
+          !aktuell ? "" : jetzt > naechste ? faellig : `<span>Nächste</span><span>${this._hm(new Date(naechste))}</span>`));
+      } else zeilen.push(leer("var(--c-exercise)", ic, `${nm} · noch keine`));
     }
     return zeilen.length ? `<div class="fo-sec">Jetzt</div><div class="fo-box fo-now">${zeilen.join("")}</div>` : "";
   }
@@ -9313,17 +9344,22 @@ class FpBabyOverviewCard extends HTMLElement {
       vm.raw.diapers.filter(e => +e.start >= t0 && +e.start < t1).forEach(e =>
         teile.push(`<i class="fo-w" style="left:${pos(+e.start).toFixed(2)}%;background:${this._farbe(e.art)}" title="${this._hm(e.start)} Windel ${e.art}"></i>`));
     }
+    if (filter === "alle" || filter === "uebung") {
+      (vm.raw.exercises || []).filter(e => +e.start >= t0 && +e.start < t1).forEach(e =>
+        teile.push(`<i class="fo-w" style="left:${pos(+e.start).toFixed(2)}%;background:var(--c-exercise)" title="${this._hm(e.start)} ${U.esc(this._uebName())}"></i>`));
+    }
     const now = Date.now() >= t0 && Date.now() < t1 ? `<i class="fo-jetzt" style="left:${pos(Date.now()).toFixed(2)}%"></i>` : "";
     return `<div class="fo-strip${ticks ? " fo-strip-l" : ""}"><div class="fo-track">${teile.join("")}${now}</div>${ticks ? this._ticks() : ""}</div>`;
   }
   _ticks() { return `<div class="fo-ticks">${[0, 6, 12, 18, 24].map(h => `<span style="left:${h / 24 * 100}%">${h}</span>`).join("")}</div>`; }
 
-  _liste(vm, fe, wi, sl) {
-    // ek: s = Schlaf, f = Stillen/Fläschchen, w = Windel — jede Zeile mit uid lässt sich per Tipp ändern oder löschen
+  _liste(vm, fe, wi, sl, ue) {
+    // ek: s = Schlaf, f = Stillen/Fläschchen, w = Windel, u = Übung — jede Zeile mit uid lässt sich per Tipp ändern oder löschen
     const z = [
       ...(sl || []).map(e => ({ t: +e.start, f: "var(--c-sleep)", s: e.laeuft ? "Schläft" : `Schlaf bis ${this._hm(e.end)}`, d: this._minText(e.end - e.start), uid: e.laeuft ? "" : e.uid, ek: "s" })),
       ...fe.map(e => ({ t: +e.start, f: this._farbe(e.typ), s: e.typ === "flasche" ? `Fläschchen${e.ml ? ` ${e.ml} ml` : ""}` : `Stillen${e.seite ? ` ${e.seite}` : ""}`, d: e.typ === "flasche" ? "" : this._minText(e.end - e.start), uid: e.uid, ek: "f" })),
       ...wi.map(e => ({ t: +e.start, f: this._farbe(e.art), s: `Windel ${e.art === "beides" ? "nass + voll" : e.art}`, d: "", uid: e.uid, ek: "w" })),
+      ...(ue || []).map(e => ({ t: +e.start, f: "var(--c-exercise)", s: this._uebName(), d: "", uid: e.uid, ek: "u" })),
     ].sort((a, b) => b.t - a.t);
     const kk = U.esc(vm.kid.key), plus = this._nachtragOptionen(vm.kid).length
       ? `<button type="button" class="fo-plus" data-nt data-kind="${kk}">＋ Nachtragen</button>` : "";
@@ -9348,29 +9384,40 @@ class FpBabyOverviewCard extends HTMLElement {
   }
 
   // ---------- Muster ----------
-  _musterKopf() {
-    const chips = [["alle", "Alle", ""], ["stillen", "Stillen", "var(--c-nurse)"], ["flasche", "Fläschchen", "var(--c-bottle)"], ["windel", "Windel", "var(--c-diaper)"]];
+  // Filter-Chips: Fläschchen nur mit bottle, Übung nur, wenn ein Kind einen Übungskalender hat. Ein gemerkter Filter, den es nicht mehr gibt, gilt als „Alle“.
+  _musterChips() {
+    const chips = [["alle", "Alle", ""], ["stillen", "Stillen", "var(--c-nurse)"]];
+    if (this._fl()) chips.push(["flasche", "Fläschchen", "var(--c-bottle)"]);
+    chips.push(["windel", "Windel", "var(--c-diaper)"]);
+    if (this.config.kids.some(k => k.exercise_calendar)) chips.push(["uebung", U.esc(this._uebName()), "var(--c-exercise)"]);
     if (this.config.kids.some(k => k.sleep_calendar)) chips.push(["schlaf", "Schlaf", "var(--c-sleep)"]);
+    return chips;
+  }
+  _filterAktiv() { return this._musterChips().some(c => c[0] === this._filter) ? this._filter : "alle"; }
+  _musterKopf() {
+    const chips = this._musterChips(), aktiv = this._filterAktiv();
     const bericht = this._hatProtokoll() ? `<div class="fo-bericht"><button type="button" data-view="protokoll">🖨 Bericht</button><span>Bericht je Kind im Stillprotokoll</span></div>` : "";
     return `<div class="fo-mtitle"><b>Muster</b><span>Jeder Tag nebeneinander</span></div>${bericht}
       <div class="fo-mctl"><div class="fo-seg"><button type="button" data-sp="7" class="${this._spanne === 7 ? "fo-on" : ""}">Woche</button><button type="button" data-sp="14" class="${this._spanne === 14 ? "fo-on" : ""}">2 Wochen</button></div>
-      <div class="fo-chips">${chips.map(([f, t, c]) => `<button type="button" data-f="${f}" class="${this._filter === f ? "fo-on" : ""}" style="--chip:${c || "var(--b-acc)"}">${c ? `<i></i>` : ""}${t}</button>`).join("")}</div></div>`;
+      <div class="fo-chips">${chips.map(([f, t, c]) => `<button type="button" data-f="${f}" class="${aktiv === f ? "fo-on" : ""}" style="--chip:${c || "var(--b-acc)"}">${c ? `<i></i>` : ""}${t}</button>`).join("")}</div></div>`;
   }
   _musterSpalte(vm) {
-    const n = this._spanne, s = this._muster(vm, n), txt = this._musterText(s), f = this._filter;
+    const n = this._spanne, s = this._muster(vm, n), txt = this._musterText(s), f = this._filterAktiv();
     const p = s.p75 ? `meist alle ${this._hDauer(s.p25)}–${this._hDauer(s.p75)}` : "";
     const avg = f === "stillen" ? [`Ø ${this._hDauer(s.still)} am Tag gestillt`, p]
       : f === "flasche" ? [`Ø ${Math.round(s.ml)} ml Fläschchen am Tag`, `an ${s.flaschenTage} von ${n} Tagen`]
       : f === "windel" ? [`Ø ${this._komma(s.w)} Windeln am Tag`, `davon ${this._komma(s.voll)} mit Stuhl`]
+      : f === "uebung" ? [`Ø ${this._komma(s.ue)} ${U.esc(this._uebName())} am Tag`, ""]
       : f === "schlaf" ? (s.schlafTage ? [`Ø ${this._hDauer(s.schlaf)} Schlaf am Tag`, `nachts (19–7 Uhr) ~${this._hDauer(s.schlafNacht)}`] : ["Noch kein Schlaf eingetragen", ""])
       : [`Ø ${this._komma(s.mA)} Mahlzeiten am Tag`, `und ${this._komma(s.w)} Windeln${p ? `, ${p}` : ""}`];
     const h0 = this._mitternacht(new Date()), rows = [];
     for (let i = 0; i < n; i++) {
       const d = this._mitternacht(h0, -i), t0 = +d, t1 = t0 + TAG;
-      const fe = vm.raw.feeds.filter(e => +e.start >= t0 && +e.start < t1), wi = vm.raw.diapers.filter(e => +e.start >= t0 && +e.start < t1);
+      const fe = vm.raw.feeds.filter(e => +e.start >= t0 && +e.start < t1), wi = vm.raw.diapers.filter(e => +e.start >= t0 && +e.start < t1), ue = (vm.raw.exercises || []).filter(e => +e.start >= t0 && +e.start < t1);
       const summe = f === "stillen" ? (() => { const x = fe.filter(e => e.typ === "stillen").reduce((a, e) => a + Math.max(0, e.end - e.start), 0); return x ? this._hDauer(x) : "–"; })()
         : f === "flasche" ? (() => { const x = fe.filter(e => e.typ === "flasche").reduce((a, e) => a + (e.ml || 0), 0); return x ? `${x} ml` : "–"; })()
         : f === "windel" ? (wi.length ? `${wi.length}` : "–")
+        : f === "uebung" ? (ue.length ? `${ue.length}` : "–")
         : f === "schlaf" ? (() => { const x = vm.schlaf.reduce((a, e) => a + this._ueber(+e.start, +e.end, t0, t1), 0); return x ? this._hDauer(x) : "–"; })()
         : (() => { const x = vm.meals.filter(m => m.start >= t0 && m.start < t1).length; return x ? `${x} ×` : "–"; })();
       rows.push(`<div class="fo-row"><span class="fo-rl">${i === 0 ? "Heute" : `${WT[d.getDay()]} ${d.getDate()}.`}</span>${this._streifen(vm, d, f, false)}<span class="fo-rt">${summe}</span></div>`);
@@ -9430,7 +9477,7 @@ class FpBabyOverviewCard extends HTMLElement {
       e.feed = document.createElement("fp-feeding-card-beta");
       e.feed.setConfig(rein({ name: kid.name, color: kid.color, calendar: kid.feeding_calendar, switch: kid.switch, side: kid.side, start: kid.start,
         diaper_calendar: kid.diaper_calendar, weight_calendar: c.weight_calendar, weight_key: kid.weight_key || kid.key,
-        reminder_entity: c.reminder_entity, reminder_night_entity: c.reminder_night_entity, meal_pause_entity: c.meal_pause_entity }));
+        reminder_entity: c.reminder_entity, reminder_night_entity: c.reminder_night_entity, meal_pause_entity: c.meal_pause_entity, bottle: c.bottle }));
     }
     if (!e.diaper && kid.diaper_calendar && customElements.get("fp-diaper-card-beta")) {
       e.diaper = document.createElement("fp-diaper-card-beta");
@@ -9766,7 +9813,7 @@ class FpBabyOverviewCard extends HTMLElement {
     window.dispatchEvent(new Event("fp-pip-slot"));
   }
   _kdockMarke() { this.querySelectorAll("[data-kdock]").forEach(b => b.setAttribute("aria-expanded", String(b.dataset.kdock === this._kdOffen))); }
-  // Blatt zu einem Kind: Schlafen und Stillen als zwei große Knöpfe, nur was das Kind an Schaltern hat. Ein Tipp schaltet und schließt das Blatt;
+  // Blatt zu einem Kind: Schlafen, Stillen und (mit exercise_calendar) die Übung als große Knöpfe, nur was das Kind an Schaltern hat. Ein Tipp schaltet und schließt das Blatt;
   // Hinweis und „Rückgängig“ kommen aus _schlafToggle und _toggle.
   _sheetKind(kid) {
     const ov = this._sheet(this._kindInner(kid), "fo-sheet-kind");
@@ -9775,7 +9822,7 @@ class FpBabyOverviewCard extends HTMLElement {
       const b = ev.target.closest && ev.target.closest("[data-kdo]"); if (!b) return;
       const k = this._kid(this._kdOffen);
       this._closeSheet();
-      if (b.dataset.kdo === "schlaf") this._schlafToggle(k.key); else this._toggle(k);
+      if (b.dataset.kdo === "schlaf") this._schlafToggle(k.key); else if (b.dataset.kdo === "uebung") this._uebungEintragen(k); else this._toggle(k);
     });
   }
   _kindZeichne() {
@@ -9826,6 +9873,10 @@ class FpBabyOverviewCard extends HTMLElement {
         kn.push(knopf("still", "var(--c-nurse)", "🤱", "Stillen", [l ? this._vor(+l.start) : "", seite ? `${U.esc(gross)} als Nächstes` : ""].filter(Boolean).join(" · "), false));
       }
     }
+    if (kid.exercise_calendar) {
+      const u = this._vm(kid).uebung;
+      kn.push(knopf("uebung", "var(--c-exercise)", U.esc(this._uebIcon()), U.esc(this._uebName()), u ? `zuletzt ${this._vor(+u.start)}` : "", false));
+    }
     return `<div class="fo-sh-head"><b>${this._avatar(kid, 34)}${U.esc(kid.name)}</b><button class="fo-x" type="button" aria-label="Schließen">✕</button></div>
       <div class="fo-kn-liste">${kn.join("") || '<div class="fo-leer">Für dieses Kind ist kein Schalter eingerichtet.</div>'}</div>`;
   }
@@ -9839,6 +9890,16 @@ class FpBabyOverviewCard extends HTMLElement {
       this._closeSheet();
       this._eintrag(kid.diaper_calendar, `Windel ${text}`, { typ: "windel", art }, new Date(), `${kid.name}: Windel ${text} eingetragen ✓`);
     }));
+  }
+  // Übung: ein Tipp = sofort eingetragen (ein Punkt „erledigt“), ohne Zwischenblatt; „Rückgängig“ und Nachtragen wie bei der Windel.
+  // Die Sperre gilt je Kind, damit ein Doppeltipp nur einen Eintrag macht, das andere Kind aber gleich danach drankommt.
+  _uebungEintragen(kid) {
+    if (!kid.exercise_calendar) return;
+    this._uSperre = this._uSperre || {};
+    if (this._uSperre[kid.key]) return;
+    this._uSperre[kid.key] = true; setTimeout(() => { this._uSperre[kid.key] = false; }, 1500);
+    const name = this._uebName();
+    this._eintrag(kid.exercise_calendar, name, { typ: "uebung" }, new Date(), `${kid.name}: ${name} eingetragen ✓`);
   }
   _sheetFlasche(kid) {
     const pre = (this.config.bottle_presets || []).map(Number).filter(x => x > 0), jetzt = new Date();
@@ -9865,8 +9926,9 @@ class FpBabyOverviewCard extends HTMLElement {
   // ＋ Nachtragen: Art wählen, danach dasselbe Blatt wie beim Ändern (mit Tag Heute/Gestern). Schlaf hat sein eigenes Blatt.
   _nachtragOptionen(kid) {
     const o = [];
-    if (kid.feeding_calendar) o.push("stillen", "flasche");
+    if (kid.feeding_calendar) o.push("stillen"); if (kid.feeding_calendar && this._fl()) o.push("flasche");
     if (kid.diaper_calendar) o.push("windel");
+    if (kid.exercise_calendar) o.push("uebung");
     if (kid.sleep_calendar) o.push("schlaf");
     return o;
   }
@@ -9875,7 +9937,7 @@ class FpBabyOverviewCard extends HTMLElement {
     if (!opt.length) return;
     const los = typ => (typ === "schlaf" ? this._sheetSchlaf(kid, null) : this._sheetEintrag(kid, typ, null));
     if (opt.length === 1) { los(opt[0]); return; }
-    const T = { stillen: ["🤱", "Stillen", "var(--c-nurse)"], flasche: ["🍼", "Fläschchen", "var(--c-bottle)"], windel: ["💩", "Windel", "var(--c-diaper)"], schlaf: ["😴", "Schlaf", "var(--c-sleep)"] };
+    const T = { stillen: ["🤱", "Stillen", "var(--c-nurse)"], flasche: ["🍼", "Fläschchen", "var(--c-bottle)"], windel: ["💩", "Windel", "var(--c-diaper)"], uebung: [U.esc(this._uebIcon()), U.esc(this._uebName()), "var(--c-exercise)"], schlaf: ["😴", "Schlaf", "var(--c-sleep)"] };
     const ov = this._sheet(`<div class="fo-sh-head"><b>＋ Nachtragen · ${U.esc(kid.name)}</b><button class="fo-x" type="button" aria-label="Schließen">✕</button></div>
       <div class="fo-big3 fo-big2">${opt.map(t => `<button type="button" data-nt-typ="${t}" style="--q:${T[t][2]}"><span>${T[t][0]}</span>${T[t][1]}</button>`).join("")}</div>`);
     ov.querySelectorAll("[data-nt-typ]").forEach(b => b.addEventListener("click", () => los(b.dataset.ntTyp)));
@@ -9896,7 +9958,7 @@ class FpBabyOverviewCard extends HTMLElement {
     let tag = this._off === -1 ? "gestern" : "heute", seite = e ? e.seite : this._seite(kid), ml = e ? e.ml : (pre[0] || 0), art = e ? e.art : "nass";
     if (seite !== "links" && seite !== "rechts") seite = "links";
     const von = e ? e.start : typ === "stillen" ? new Date(+jetzt - 15 * MIN) : jetzt, bis = (e && e.end) || jetzt;   // Windeln haben kein Ende
-    const titel = { stillen: "🤱 Stillen", flasche: "🍼 Fläschchen", windel: "💩 Windel" }[typ];
+    const titel = { stillen: "🤱 Stillen", flasche: "🍼 Fläschchen", windel: "💩 Windel", uebung: `${U.esc(this._uebIcon())} ${U.esc(this._uebName())}` }[typ];
     const felder = {
       stillen: `<div class="fo-zeitrow"><div><div class="fo-lbl">Beginn</div><input class="fo-in fo-von" type="time" value="${this._hm(von)}"></div>
           <div><div class="fo-lbl">Ende</div><input class="fo-in fo-bis" type="time" value="${this._hm(bis)}"></div></div>
@@ -9910,6 +9972,8 @@ class FpBabyOverviewCard extends HTMLElement {
       windel: `<div class="fo-lbl">Art</div>
         <div class="fo-big3"><button type="button" data-art="nass" style="--q:var(--c-diaper)"><span>💧</span>Nass</button><button type="button" data-art="voll" style="--q:var(--c-stool)"><span>💩</span>Voll</button><button type="button" data-art="beides" style="--q:var(--c-stool)"><span>💧💩</span>Beides</button></div>
         <div class="fo-lbl">Uhrzeit</div>
+        <input class="fo-in fo-zeit" type="time" value="${this._hm(von)}">`,
+      uebung: `<div class="fo-lbl">Uhrzeit</div>
         <input class="fo-in fo-zeit" type="time" value="${this._hm(von)}">`,
     }[typ];
     if (!felder) return;
@@ -9953,8 +10017,8 @@ class FpBabyOverviewCard extends HTMLElement {
         if (typ === "flasche" && !(ml > 0 && ml <= 400)) { U.toast(this, "Bitte eine Menge angeben"); return; }
         a = this._at(basis, zt, neu ? undefined : { ref: e.start, wie: true });
         if (a - Date.now() > 5 * MIN) { U.toast(this, "Die Uhrzeit liegt in der Zukunft – Tag prüfen"); return; }
-        b = new Date(+a + MIN);   // Fläschchen und Windel sind Punkte: eine Minute ab der Uhrzeit
-        p = typ === "flasche" ? { ml } : { art };
+        b = new Date(+a + MIN);   // Fläschchen, Windel und Übung sind Punkte: eine Minute ab der Uhrzeit
+        p = typ === "flasche" ? { ml } : typ === "uebung" ? {} : { art };
       }
       const raw = this._d && this._d.kids[kid.key], letzteEnde = Math.max(0, ...((raw && raw.feeds) || []).filter(x => x.typ === "stillen").map(x => +x.end));
       this._closeSheet();
@@ -9975,7 +10039,7 @@ class FpBabyOverviewCard extends HTMLElement {
     });
     if (!neu) ov.querySelector(".fo-del").addEventListener("click", async () => {
       const was = typ === "stillen" ? `Stillen${e.seite ? ` ${e.seite}` : ""} ${this._hm(e.start)}–${this._hm(e.end)}`
-        : typ === "flasche" ? `Fläschchen${e.ml ? ` ${e.ml} ml` : ""} um ${this._hm(e.start)}` : `Windel ${this._artText(e.art)} um ${this._hm(e.start)}`;
+        : typ === "flasche" ? `Fläschchen${e.ml ? ` ${e.ml} ml` : ""} um ${this._hm(e.start)}` : typ === "uebung" ? `${this._uebName()} um ${this._hm(e.start)}` : `Windel ${this._artText(e.art)} um ${this._hm(e.start)}`;
       if (!window.confirm(`${kid.name}: ${was} löschen?`)) return;
       this._closeSheet();
       if (await this._evLoeschen(kid, typ, e.uid)) this._load();
@@ -9985,9 +10049,10 @@ class FpBabyOverviewCard extends HTMLElement {
   _evDaten(typ, p) {
     if (typ === "stillen") return { summary: `Stillen ${p.seite}`, description: JSON.stringify({ typ: "stillen", seite: p.seite, auto: false }) };
     if (typ === "flasche") return { summary: `Fläschchen ${p.ml} ml`, description: JSON.stringify({ typ: "flasche", ml: p.ml }) };
+    if (typ === "uebung") return { summary: this._uebName(), description: JSON.stringify({ typ: "uebung" }) };
     return { summary: `Windel ${this._artText(p.art)}`, description: JSON.stringify({ typ: "windel", art: p.art }) };
   }
-  _evKal(kid, typ) { return typ === "windel" ? kid.diaper_calendar : kid.feeding_calendar; }
+  _evKal(kid, typ) { return typ === "windel" ? kid.diaper_calendar : typ === "uebung" ? kid.exercise_calendar : kid.feeding_calendar; }
   async _evNeu(kid, typ, p, a, b) {
     const d = this._evDaten(typ, p);
     try {
@@ -10266,7 +10331,7 @@ class FpBabyOverviewCard extends HTMLElement {
     const verlauf = this._chat.slice(0, -1).slice(-8).map(m => `${m.role === "me" ? "Eltern" : "Assistent"}: ${m.text}`).join("\n");
     return [
       `Du bist der freundliche Assistent im Familienplaner einer Familie mit ${kids.length === 1 ? "einem Baby" : kids.length === 2 ? "zwei Babys" : `${kids.length} Kindern`} (${kids.map(k => k.name).join(", ")}).`,
-      "Die Eltern fragen nach den protokollierten Daten: Stillen, Fläschchen, Windeln, Schlaf, Gewicht und Meilensteine.",
+      `Die Eltern fragen nach den protokollierten Daten: Stillen, ${this._fl() ? "Fläschchen, " : ""}Windeln, ${kids.some(k => k.exercise_calendar) ? `${this._uebName()}, ` : ""}Schlaf, Gewicht und Meilensteine.`,
       "Regeln:",
       "- Antworte auf Deutsch (österreichisch), warm und kurz: höchstens 6 Sätze oder eine kurze Liste.",
       "- Stütze dich nur auf die Daten unten. Rechne sorgfältig und nenne konkrete Zahlen und Uhrzeiten. Wenn die Daten etwas nicht hergeben, sag das ehrlich.",
@@ -10292,9 +10357,10 @@ class FpBabyOverviewCard extends HTMLElement {
       L.push(`\n## ${kid.name}`);
       if (kid.birth) L.push(`Geboren ${this._dmy(this._day(kid.birth))}${kid.ga ? ` in SSW ${kid.ga}` : ""}, heute ${this._alterText(kid)} alt.`);
       if (this._laeuft(kid)) L.push(`Gerade läuft: Stillen seit ${this._hm(new Date(this._beginn(kid)))}${this._seite(kid) ? ` (${this._seite(kid)})` : ""}.`);
-      if (kid.feeding_calendar || kid.diaper_calendar) {
+      if (kid.feeding_calendar || kid.diaper_calendar || kid.exercise_calendar) {
+        const hatU = !!kid.exercise_calendar, fla = this._fl();
         L.push(`Tageswerte (0–24 Uhr; eine Mahlzeit = Einträge mit höchstens ${this._pauseMin()} Min Pause; Abstand = Beginn zu Beginn):`);
-        L.push("Tag | Mahlzeiten | gestillt Min | Fläschchen ml | Ø Abstand | längster Abstand | Windeln nass/voll");
+        L.push(`Tag | Mahlzeiten | gestillt Min | ${fla ? "Fläschchen ml | " : ""}Ø Abstand | längster Abstand | Windeln nass/voll${hatU ? ` | ${this._uebName()} Anzahl` : ""}`);
         for (let i = tage - 1; i >= 0; i--) {
           const d0 = this._mitternacht(jetzt, -i), t0 = +d0, t1 = t0 + TAG;
           const ms = vm.meals.filter(m => m.start >= t0 && m.start < t1);
@@ -10304,9 +10370,9 @@ class FpBabyOverviewCard extends HTMLElement {
           const fe = raw.feeds.filter(e => +e.start >= t0 && +e.start < t1);
           const st = Math.round(fe.filter(e => e.typ === "stillen").reduce((s, e) => s + Math.max(0, e.end - e.start), 0) / MIN);
           const ml = fe.filter(e => e.typ === "flasche").reduce((s, e) => s + (e.ml || 0), 0);
-          const wi = raw.diapers.filter(e => +e.start >= t0 && +e.start < t1);
-          if (!ms.length && !wi.length) { L.push(`${tagName(d0)} | keine Einträge`); continue; }
-          L.push(`${tagName(d0)}${i === 0 ? " (bis jetzt)" : ""} | ${ms.length} | ${st} | ${ml} | ${abst.length ? this._hDauer(abst.reduce((s, x) => s + x.d, 0) / abst.length) : "–"} | ${lang ? `${this._hDauer(lang.d)} ab ${this._hm(new Date(lang.a))}` : "–"} | ${wi.filter(e => e.art !== "voll").length}/${wi.filter(e => e.art !== "nass").length}`);
+          const wi = raw.diapers.filter(e => +e.start >= t0 && +e.start < t1), ue = (raw.exercises || []).filter(e => +e.start >= t0 && +e.start < t1);
+          if (!ms.length && !wi.length && !ue.length) { L.push(`${tagName(d0)} | keine Einträge`); continue; }
+          L.push(`${tagName(d0)}${i === 0 ? " (bis jetzt)" : ""} | ${ms.length} | ${st} | ${fla ? `${ml} | ` : ""}${abst.length ? this._hDauer(abst.reduce((s, x) => s + x.d, 0) / abst.length) : "–"} | ${lang ? `${this._hDauer(lang.d)} ab ${this._hm(new Date(lang.a))}` : "–"} | ${wi.filter(e => e.art !== "voll").length}/${wi.filter(e => e.art !== "nass").length}${hatU ? ` | ${ue.length}` : ""}`);
         }
         const n = this._naechte(vm.meals, 7).filter(x => x.daten);
         if (n.length) {
@@ -10318,6 +10384,7 @@ class FpBabyOverviewCard extends HTMLElement {
         const einzel = [
           ...raw.feeds.filter(e => +e.start >= ab).map(e => ({ t: +e.start, s: e.typ === "flasche" ? `Fläschchen${e.ml ? ` ${e.ml} ml` : ""} (Uhrzeit = fertig getrunken)` : `Stillen${e.seite ? ` ${e.seite}` : ""} bis ${this._hm(e.end)} (${Math.round((e.end - e.start) / MIN)} Min)` })),
           ...raw.diapers.filter(e => +e.start >= ab).map(e => ({ t: +e.start, s: `Windel ${e.art}` })),
+          ...(raw.exercises || []).filter(e => +e.start >= ab).map(e => ({ t: +e.start, s: this._uebName() })),
         ].sort((a, b) => a.t - b.t);
         if (einzel.length) { L.push("Einzelne Einträge seit vorgestern:"); einzel.forEach(x => L.push(`${tagName(new Date(x.t))} ${this._hm(new Date(x.t))} ${x.s}`)); }
       }
@@ -10354,7 +10421,7 @@ class FpBabyOverviewCard extends HTMLElement {
         --b-acc:var(--fp-accent, var(--primary-color, #4F6B57));--b-acc2:rgba(var(--fp-accent-rgb, 79, 107, 87), .14);
         --b-alert:var(--fp-alert, var(--warning-color, #B97F06));
         --b-on:var(--fp-c-on, #1E1C18);--b-bar:var(--b-bg);--b-shadow:rgba(0,0,0,.18);
-        --c-nurse:var(--fp-c-nurse, #D9719F);--c-bottle:var(--fp-c-bottle, #E3A43A);--c-diaper:var(--fp-c-diaper, #3E9DB0);--c-stool:var(--fp-c-stool, #A77446);--c-sleep:var(--fp-c-sleep, #8A87E0);
+        --c-nurse:var(--fp-c-nurse, #D9719F);--c-bottle:var(--fp-c-bottle, #E3A43A);--c-diaper:var(--fp-c-diaper, #3E9DB0);--c-exercise:var(--fp-c-exercise, #5BA37A);--c-stool:var(--fp-c-stool, #A77446);--c-sleep:var(--fp-c-sleep, #8A87E0);
         --fo-hero-fb:linear-gradient(180deg, rgba(var(--fp-tint-rgb, 125,155,132), .28) 0%, rgba(var(--fp-tint-rgb, 125,155,132), 0) 100%);
         position:relative;padding:18px 16px 14px;background:var(--b-bg);color:var(--b-text);border-radius:var(--fp-radius, var(--ha-card-border-radius, 16px));container:fo-card / inline-size;}
       /* fo-dark: nur für die Rückfälle, die vom Modus abhängen (Nachthimmel, Schatten, Uhrzeitfelder, Kinderfarbe in der Kurve) */
@@ -10456,7 +10523,7 @@ class FpBabyOverviewCard extends HTMLElement {
       .fo-q:active{transform:scale(.95);}
       .fo-qe{font-size:1.45rem;line-height:1;}
       .fo-q-run{outline:3px solid color-mix(in srgb,var(--q) 45%,transparent);outline-offset:2px;}
-      /* Handy: die Schnellknöpfe entfallen, Schlaf, Stillen, Windel und Fläschchen stehen in der Aktionsleiste unten */
+      /* Handy: die Schnellknöpfe entfallen, Schlaf, Stillen, Windel, Übung und Fläschchen stehen in der Aktionsleiste unten */
       @container fo-card (max-width: 679px){ .fo-quick{display:none;} }
       /* Knöpfe der Aktionsleiste: wie .fo-q, aber niedriger (mindestens 52 px) und ohne eigenen Schatten, den trägt die Leiste.
          Der Schlafknopf zeigt wach seit … bzw. die Dauer; schläft das Kind, ist er gefüllt wie .fo-sl-an.
